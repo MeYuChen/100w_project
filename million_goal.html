@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>100万储蓄目标 - 个人财务管理系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#409EFF',
+                        secondary: '#FF7D00',
+                        success: '#67C23A',
+                        warning: '#E6A23C',
+                        danger: '#F56C6C',
+                        info: '#909399',
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .card-shadow {
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+            .card-hover {
+                transition: transform 0.3s ease, box-shadow 0.3s ease;
+            }
+            .card-hover:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            }
+            .progress-ring {
+                transform: rotate(-90deg);
+            }
+            .progress-ring-circle {
+                transition: stroke-dashoffset 0.35s;
+                transform-origin: 50% 50%;
+            }
+        }
+    </style>
+</head>
+<body class="font-inter bg-gray-50 text-gray-800 min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-trophy text-primary text-2xl"></i>
+                <h1 class="text-xl md:text-2xl font-bold text-primary">100万储蓄目标</h1>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <a href="index.html" class="text-gray-600 hover:text-primary transition-colors">
+                    <i class="fa fa-arrow-left mr-1"></i>返回主页
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- 100万目标概览 -->
+        <section id="million-overview" class="mb-8">
+            <div class="bg-gradient-to-r from-primary to-secondary rounded-2xl p-8 text-white card-shadow">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-bold mb-2">100万储蓄目标</h2>
+                        <p class="text-white/80 text-lg">让储蓄成为习惯，让梦想成为现实</p>
+                    </div>
+                    <div class="mt-4 md:mt-0">
+                        <div class="text-right">
+                            <div class="text-3xl md:text-4xl font-bold" id="current-savings">¥0</div>
+                            <div class="text-white/80">已储蓄</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 进度环 -->
+                <div class="flex justify-center mb-6">
+                    <div class="relative w-48 h-48">
+                        <svg class="w-48 h-48 progress-ring">
+                            <circle
+                                class="progress-ring-circle"
+                                stroke="rgba(255,255,255,0.2)"
+                                stroke-width="8"
+                                fill="transparent"
+                                r="100"
+                                cx="120"
+                                cy="120"
+                            />
+                            <circle
+                                class="progress-ring-circle"
+                                stroke="white"
+                                stroke-width="8"
+                                fill="transparent"
+                                r="100"
+                                cx="120"
+                                cy="120"
+                                stroke-dasharray="628"
+                                stroke-dashoffset="628"
+                                id="progress-circle"
+                            />
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="text-center">
+                                <div class="text-3xl font-bold" id="progress-percentage">0%</div>
+                                <div class="text-sm text-white/80">完成度</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                    <div class="bg-white/20 rounded-lg p-4">
+                        <div class="text-2xl font-bold" id="monthly-target">¥0</div>
+                        <div class="text-sm text-white/80">月度储蓄目标</div>
+                    </div>
+                    <div class="bg-white/20 rounded-lg p-4">
+                        <div class="text-2xl font-bold" id="remaining-amount">¥0</div>
+                        <div class="text-sm text-white/80">剩余目标</div>
+                    </div>
+                    <div class="bg-white/20 rounded-lg p-4">
+                        <div class="text-2xl font-bold" id="completion-years">0年</div>
+                        <div class="text-sm text-white/80">预计完成时间</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 阶段目标 -->
+        <section id="stage-goals" class="mb-8">
+            <h3 class="text-xl font-semibold mb-6 flex items-center">
+                <i class="fa fa-flag-checkered text-primary mr-2"></i>阶段目标
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="stage-goals-container">
+                <!-- 阶段目标卡片将通过JavaScript动态填充 -->
+            </div>
+        </section>
+
+        <!-- 快速操作 -->
+        <section id="quick-actions" class="mb-8">
+            <h3 class="text-xl font-semibold mb-6 flex items-center">
+                <i class="fa fa-bolt text-primary mr-2"></i>快速操作
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 今日存钱 -->
+                <div class="bg-white rounded-xl p-6 card-shadow card-hover">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="text-lg font-semibold">今日存钱</h4>
+                        <i class="fa fa-plus-circle text-primary text-2xl"></i>
+                    </div>
+                    <p class="text-gray-600 mb-4">记录今天的储蓄金额</p>
+                    <button id="add-savings-btn" class="w-full bg-primary text-white py-3 px-4 rounded-lg hover:bg-primary/90 transition-colors">
+                        <i class="fa fa-plus mr-2"></i>添加储蓄
+                    </button>
+                </div>
+                
+                <!-- 消费分析 -->
+                <div class="bg-white rounded-xl p-6 card-shadow card-hover">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="text-lg font-semibold">消费分析</h4>
+                        <i class="fa fa-chart-pie text-secondary text-2xl"></i>
+                    </div>
+                    <p class="text-gray-600 mb-4">查看消费习惯和优化建议</p>
+                    <button id="view-consumption-btn" class="w-full bg-secondary text-white py-3 px-4 rounded-lg hover:bg-secondary/90 transition-colors">
+                        <i class="fa fa-chart-line mr-2"></i>查看分析
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 成就系统 -->
+        <section id="achievements" class="mb-8">
+            <h3 class="text-xl font-semibold mb-6 flex items-center">
+                <i class="fa fa-trophy text-warning mr-2"></i>我的成就
+            </h3>
+            
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="achievements-container">
+                    <!-- 成就徽章将通过JavaScript动态填充 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 打卡历史 -->
+        <section id="check-in-history" class="mb-8">
+            <h3 class="text-xl font-semibold mb-6 flex items-center">
+                <i class="fa fa-calendar text-primary mr-2"></i>打卡历史
+            </h3>
+            
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">日期</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">储蓄金额</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">备注</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200" id="check-in-table">
+                            <!-- 打卡记录将通过JavaScript动态填充 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 添加储蓄模态框 -->
+    <div id="savings-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl w-full max-w-md p-6 transform transition-all scale-95">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-semibold">今日存钱</h3>
+                <button id="close-savings-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="savings-form">
+                <div class="mb-4">
+                    <label for="savings-amount" class="block text-sm font-medium text-gray-700 mb-1">储蓄金额 (¥)</label>
+                    <input type="number" id="savings-amount" step="0.01" min="0" required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50">
+                </div>
+                
+                <div class="mb-6">
+                    <label for="savings-notes" class="block text-sm font-medium text-gray-700 mb-1">备注 (可选)</label>
+                    <textarea id="savings-notes" rows="3"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        placeholder="记录今天的储蓄心得..."></textarea>
+                </div>
+                
+                <button type="submit" class="w-full bg-primary text-white py-2 px-4 rounded-lg hover:bg-primary/90 transition-colors">
+                    确认储蓄
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 设置目标模态框 -->
+    <div id="goal-setup-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl w-full max-w-lg p-6 transform transition-all scale-95">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-semibold">设置100万储蓄目标</h3>
+                <button id="close-goal-setup-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="goal-setup-form">
+                <div class="mb-4">
+                    <label for="monthly-income" class="block text-sm font-medium text-gray-700 mb-1">月收入 (¥)</label>
+                    <input type="number" id="monthly-income" step="0.01" min="0" required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50">
+                </div>
+                
+                <div class="mb-4">
+                    <label for="fixed-expenses" class="block text-sm font-medium text-gray-700 mb-1">固定支出 (¥)</label>
+                    <input type="number" id="fixed-expenses" step="0.01" min="0" required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        placeholder="房租、房贷、水电费等">
+                </div>
+                
+                <div class="mb-4">
+                    <label for="flexible-expenses" class="block text-sm font-medium text-gray-700 mb-1">弹性支出 (¥)</label>
+                    <input type="number" id="flexible-expenses" step="0.01" min="0" required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        placeholder="餐饮、交通、娱乐等">
+                </div>
+                
+                <div class="mb-6">
+                    <label for="current-savings" class="block text-sm font-medium text-gray-700 mb-1">当前储蓄 (¥)</label>
+                    <input type="number" id="current-savings" step="0.01" min="0" value="0"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50">
+                </div>
+                
+                <button type="submit" class="w-full bg-primary text-white py-2 px-4 rounded-lg hover:bg-primary/90 transition-colors">
+                    开始储蓄之旅
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // API服务类
+        class MillionGoalApi {
+            constructor() {
+                this.apiBaseUrl = 'http://localhost:5000/api';
+                this.token = localStorage.getItem('financeToken');
+            }
+            
+            setToken(token) {
+                this.token = token;
+                localStorage.setItem('financeToken', token);
+            }
+            
+            async request(endpoint, method = 'GET', data = null) {
+                const url = `${this.apiBaseUrl}/${endpoint}`;
+                
+                const options = {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                };
+                
+                if (this.token) {
+                    options.headers['Authorization'] = `Bearer ${this.token}`;
+                }
+                
+                if (data) {
+                    options.body = JSON.stringify(data);
+                }
+                
+                try {
+                    const response = await fetch(url, options);
+                    
+                    if (!response.ok) {
+                        const error = await response.json().catch(() => ({}));
+                        throw new Error(error.message || `请求失败: ${response.status}`);
+                    }
+                    
+                    if (response.status === 204) {
+                        return null;
+                    }
+                    
+                    return await response.json();
+                } catch (error) {
+                    console.error('API请求错误:', error);
+                    throw error;
+                }
+            }
+            
+            // 100万目标相关
+            async getMillionGoal() {
+                return this.request('million-goal');
+            }
+            
+            async createMillionGoal(data) {
+                return this.request('million-goal', 'POST', data);
+            }
+            
+            async updateMillionGoal(data) {
+                return this.request('million-goal', 'PUT', data);
+            }
+            
+            async addSavings(data) {
+                return this.request('million-goal/savings', 'POST', data);
+            }
+            
+            async getCheckInHistory(page = 1, per_page = 30) {
+                return this.request(`million-goal/check-in?page=${page}&per_page=${per_page}`);
+            }
+            
+            async getAchievements() {
+                return this.request('million-goal/achievements');
+            }
+            
+            // 消费分析相关
+            async getConsumptionAnalysis(period = 'week') {
+                return this.request(`consumption/analysis?period=${period}`);
+            }
+        }
+        
+        // 100万储蓄目标管理类
+        class MillionGoalManager {
+            constructor() {
+                this.api = new MillionGoalApi();
+                this.initElements();
+                this.setupEventListeners();
+                this.init();
+            }
+            
+            initElements() {
+                // 概览元素
+                this.currentSavingsEl = document.getElementById('current-savings');
+                this.progressPercentageEl = document.getElementById('progress-percentage');
+                this.progressCircleEl = document.getElementById('progress-circle');
+                this.monthlyTargetEl = document.getElementById('monthly-target');
+                this.remainingAmountEl = document.getElementById('remaining-amount');
+                this.completionYearsEl = document.getElementById('completion-years');
+                
+                // 阶段目标容器
+                this.stageGoalsContainer = document.getElementById('stage-goals-container');
+                
+                // 成就容器
+                this.achievementsContainer = document.getElementById('achievements-container');
+                
+                // 打卡历史表格
+                this.checkInTable = document.getElementById('check-in-table');
+                
+                // 模态框元素
+                this.savingsModal = document.getElementById('savings-modal');
+                this.goalSetupModal = document.getElementById('goal-setup-modal');
+                this.closeSavingsModal = document.getElementById('close-savings-modal');
+                this.closeGoalSetupModal = document.getElementById('close-goal-setup-modal');
+                this.savingsForm = document.getElementById('savings-form');
+                this.goalSetupForm = document.getElementById('goal-setup-form');
+                
+                // 按钮元素
+                this.addSavingsBtn = document.getElementById('add-savings-btn');
+                this.viewConsumptionBtn = document.getElementById('view-consumption-btn');
+            }
+            
+            setupEventListeners() {
+                // 添加储蓄按钮
+                this.addSavingsBtn.addEventListener('click', () => {
+                    this.openSavingsModal();
+                });
+                
+                // 关闭模态框
+                this.closeSavingsModal.addEventListener('click', () => {
+                    this.closeSavingsModalFunc();
+                });
+                
+                this.closeGoalSetupModal.addEventListener('click', () => {
+                    this.closeGoalSetupModalFunc();
+                });
+                
+                // 表单提交
+                this.savingsForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.submitSavings();
+                });
+                
+                this.goalSetupForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.submitGoalSetup();
+                });
+                
+                // 消费分析按钮
+                this.viewConsumptionBtn.addEventListener('click', () => {
+                    this.showConsumptionAnalysis();
+                });
+                
+                // 点击模态框外部关闭
+                this.savingsModal.addEventListener('click', (e) => {
+                    if (e.target === this.savingsModal) {
+                        this.closeSavingsModalFunc();
+                    }
+                });
+                
+                this.goalSetupModal.addEventListener('click', (e) => {
+                    if (e.target === this.goalSetupModal) {
+                        this.closeGoalSetupModalFunc();
+                    }
+                });
+            }
+            
+            async init() {
+                try {
+                    const response = await this.api.getMillionGoal();
+                    
+                    if (response.success && response.data) {
+                        this.updateOverview(response.data);
+                        this.updateStageGoals(response.data.stages);
+                        await this.loadAchievements();
+                        await this.loadCheckInHistory();
+                    } else {
+                        // 没有设置目标，显示设置模态框
+                        this.showGoalSetupModal();
+                    }
+                } catch (error) {
+                    console.error('初始化失败:', error);
+                    this.showNotification('加载数据失败，请刷新页面重试', 'error');
+                }
+            }
+            
+            updateOverview(data) {
+                // 更新概览数据
+                this.currentSavingsEl.textContent = this.formatCurrency(data.current_savings);
+                this.monthlyTargetEl.textContent = this.formatCurrency(data.monthly_savings_target);
+                this.remainingAmountEl.textContent = this.formatCurrency(data.remaining_amount);
+                this.completionYearsEl.textContent = `${data.target_completion_years.toFixed(1)}年`;
+                
+                // 更新进度环
+                const progress = data.progress_percentage;
+                this.progressPercentageEl.textContent = `${progress.toFixed(1)}%`;
+                
+                const circumference = 2 * Math.PI * 100;
+                const offset = circumference - (progress / 100) * circumference;
+                this.progressCircleEl.style.strokeDashoffset = offset;
+            }
+            
+            updateStageGoals(stages) {
+                this.stageGoalsContainer.innerHTML = '';
+                
+                stages.forEach((stage, index) => {
+                    const stageCard = document.createElement('div');
+                    stageCard.className = 'bg-white rounded-xl p-6 card-shadow card-hover';
+                    
+                    const statusColors = {
+                        'completed': 'text-green-600 bg-green-100',
+                        'active': 'text-blue-600 bg-blue-100',
+                        'pending': 'text-gray-600 bg-gray-100'
+                    };
+                    
+                    const statusTexts = {
+                        'completed': '已完成',
+                        'active': '进行中',
+                        'pending': '待开始'
+                    };
+                    
+                    stageCard.innerHTML = `
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h4 class="text-lg font-semibold text-gray-900">${stage.stage_name}</h4>
+                                <p class="text-sm text-gray-600 mt-1">${stage.purpose}</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-sm font-medium ${statusColors[stage.status]}">
+                                ${statusTexts[stage.status]}
+                            </span>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <div class="flex justify-between text-sm text-gray-600 mb-2">
+                                <span>进度</span>
+                                <span>${stage.progress_percentage.toFixed(1)}%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="h-2 rounded-full transition-all duration-300 ${
+                                    stage.status === 'completed' ? 'bg-green-500' : 
+                                    stage.status === 'active' ? 'bg-blue-500' : 'bg-gray-400'
+                                }" style="width: ${Math.min(stage.progress_percentage, 100)}%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-gray-900">${this.formatCurrency(stage.current_amount)}</div>
+                            <div class="text-sm text-gray-600">/ ${this.formatCurrency(stage.target_amount)}</div>
+                        </div>
+                    `;
+                    
+                    this.stageGoalsContainer.appendChild(stageCard);
+                });
+            }
+            
+            async loadAchievements() {
+                try {
+                    const response = await this.api.getAchievements();
+                    
+                    if (response.success) {
+                        this.updateAchievements(response.data);
+                    }
+                } catch (error) {
+                    console.error('加载成就失败:', error);
+                }
+            }
+            
+            updateAchievements(achievements) {
+                this.achievementsContainer.innerHTML = '';
+                
+                if (achievements.length === 0) {
+                    this.achievementsContainer.innerHTML = `
+                        <div class="col-span-full text-center text-gray-500 py-8">
+                            <i class="fa fa-trophy text-4xl mb-2"></i>
+                            <p>还没有解锁任何成就</p>
+                            <p class="text-sm">开始储蓄来解锁成就吧！</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                achievements.forEach(achievement => {
+                    const achievementCard = document.createElement('div');
+                    achievementCard.className = 'text-center p-4 bg-gray-50 rounded-lg';
+                    
+                    achievementCard.innerHTML = `
+                        <div class="text-3xl mb-2">${achievement.icon}</div>
+                        <div class="font-semibold text-sm text-gray-900">${achievement.achievement_name}</div>
+                        <div class="text-xs text-gray-600 mt-1">${achievement.description}</div>
+                    `;
+                    
+                    this.achievementsContainer.appendChild(achievementCard);
+                });
+            }
+            
+            async loadCheckInHistory() {
+                try {
+                    const response = await this.api.getCheckInHistory();
+                    
+                    if (response.success) {
+                        this.updateCheckInHistory(response.data.check_ins);
+                    }
+                } catch (error) {
+                    console.error('加载打卡历史失败:', error);
+                }
+            }
+            
+            updateCheckInHistory(checkIns) {
+                this.checkInTable.innerHTML = '';
+                
+                if (checkIns.length === 0) {
+                    this.checkInTable.innerHTML = `
+                        <tr>
+                            <td colspan="3" class="px-6 py-4 text-center text-gray-500">还没有打卡记录</td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                checkIns.forEach(checkIn => {
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-gray-50';
+                    
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            ${new Date(checkIn.check_in_date).toLocaleDateString()}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600">
+                            +${this.formatCurrency(checkIn.savings_amount)}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-500">
+                            ${checkIn.notes || '-'}
+                        </td>
+                    `;
+                    
+                    this.checkInTable.appendChild(row);
+                });
+            }
+            
+            openSavingsModal() {
+                this.savingsModal.classList.remove('hidden');
+                setTimeout(() => {
+                    this.savingsModal.querySelector('div').classList.add('scale-100');
+                    this.savingsModal.querySelector('div').classList.remove('scale-95');
+                }, 10);
+            }
+            
+            closeSavingsModalFunc() {
+                this.savingsModal.querySelector('div').classList.add('scale-95');
+                this.savingsModal.querySelector('div').classList.remove('scale-100');
+                setTimeout(() => {
+                    this.savingsModal.classList.add('hidden');
+                }, 200);
+            }
+            
+            showGoalSetupModal() {
+                this.goalSetupModal.classList.remove('hidden');
+                setTimeout(() => {
+                    this.goalSetupModal.querySelector('div').classList.add('scale-100');
+                    this.goalSetupModal.querySelector('div').classList.remove('scale-95');
+                }, 10);
+            }
+            
+            closeGoalSetupModalFunc() {
+                this.goalSetupModal.querySelector('div').classList.add('scale-95');
+                this.goalSetupModal.querySelector('div').classList.remove('scale-100');
+                setTimeout(() => {
+                    this.goalSetupModal.classList.add('hidden');
+                }, 200);
+            }
+            
+            async submitSavings() {
+                try {
+                    const amount = parseFloat(document.getElementById('savings-amount').value);
+                    const notes = document.getElementById('savings-notes').value;
+                    
+                    const response = await this.api.addSavings({
+                        amount: amount,
+                        notes: notes
+                    });
+                    
+                    if (response.success) {
+                        this.showNotification('储蓄记录添加成功！', 'success');
+                        this.closeSavingsModalFunc();
+                        this.savingsForm.reset();
+                        
+                        // 重新加载数据
+                        await this.init();
+                    } else {
+                        this.showNotification(response.message, 'error');
+                    }
+                } catch (error) {
+                    console.error('提交储蓄失败:', error);
+                    this.showNotification('提交储蓄失败，请重试', 'error');
+                }
+            }
+            
+            async submitGoalSetup() {
+                try {
+                    const data = {
+                        monthly_income: parseFloat(document.getElementById('monthly-income').value),
+                        fixed_expenses: parseFloat(document.getElementById('fixed-expenses').value),
+                        flexible_expenses: parseFloat(document.getElementById('flexible-expenses').value),
+                        current_savings: parseFloat(document.getElementById('current-savings').value)
+                    };
+                    
+                    const response = await this.api.createMillionGoal(data);
+                    
+                    if (response.success) {
+                        this.showNotification('100万储蓄目标设置成功！', 'success');
+                        this.closeGoalSetupModalFunc();
+                        this.goalSetupForm.reset();
+                        
+                        // 重新加载数据
+                        await this.init();
+                    } else {
+                        this.showNotification(response.message, 'error');
+                    }
+                } catch (error) {
+                    console.error('设置目标失败:', error);
+                    this.showNotification('设置目标失败，请重试', 'error');
+                }
+            }
+            
+            async showConsumptionAnalysis() {
+                try {
+                    const response = await this.api.getConsumptionAnalysis();
+                    
+                    if (response.success) {
+                        // 这里可以打开消费分析页面或模态框
+                        this.showNotification('消费分析功能开发中...', 'info');
+                    }
+                } catch (error) {
+                    console.error('获取消费分析失败:', error);
+                    this.showNotification('获取消费分析失败', 'error');
+                }
+            }
+            
+            formatCurrency(amount) {
+                return '¥' + parseFloat(amount).toLocaleString('zh-CN', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0
+                });
+            }
+            
+            showNotification(message, type = 'success') {
+                const notification = document.createElement('div');
+                let bgColor = 'bg-green-500';
+                
+                if (type === 'error') {
+                    bgColor = 'bg-red-500';
+                } else if (type === 'warning') {
+                    bgColor = 'bg-yellow-500';
+                } else if (type === 'info') {
+                    bgColor = 'bg-blue-500';
+                }
+                
+                notification.className = `fixed bottom-4 right-4 ${bgColor} text-white px-4 py-2 rounded-lg shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 z-50`;
+                notification.textContent = message;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.classList.remove('translate-y-10', 'opacity-0');
+                }, 100);
+                
+                setTimeout(() => {
+                    notification.classList.add('translate-y-10', 'opacity-0');
+                    setTimeout(() => {
+                        document.body.removeChild(notification);
+                    }, 300);
+                }, 3000);
+            }
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            new MillionGoalManager();
+        });
+    </script>
+</body>
+</html>
